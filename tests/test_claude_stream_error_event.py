@@ -8,6 +8,8 @@ import json
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 
@@ -15,8 +17,8 @@ class _FakeStreamResponse:
     status_code = 200
     text = ""
 
-    def __init__(self, events):
-        self._lines = [f"data: {json.dumps(e)}".encode() for e in events]
+    def __init__(self, events, prefix):
+        self._lines = [f"{prefix}{json.dumps(e)}".encode() for e in events]
 
     def iter_lines(self):
         return iter(self._lines)
@@ -25,7 +27,7 @@ class _FakeStreamResponse:
         pass
 
 
-def _stream(monkeypatch, events):
+def _stream(monkeypatch, events, prefix="data: "):
     from config import conf
     from models.claudeapi import claude_api_bot
     from models.claudeapi.claude_api_bot import ClaudeAPIBot
@@ -33,18 +35,19 @@ def _stream(monkeypatch, events):
     monkeypatch.setitem(conf(), "claude_api_key", "test")
     monkeypatch.setitem(conf(), "proxy", "")
     monkeypatch.setattr(claude_api_bot.requests, "post",
-                        lambda *a, **kw: _FakeStreamResponse(events))
+                        lambda *a, **kw: _FakeStreamResponse(events, prefix))
     bot = ClaudeAPIBot.__new__(ClaudeAPIBot)
     return list(bot._handle_stream_response({"model": "claude-sonnet-4-6", "messages": []}))
 
 
-def test_mid_stream_overloaded_error_is_surfaced(monkeypatch):
+@pytest.mark.parametrize("prefix", ["data: ", "data:"])
+def test_mid_stream_overloaded_error_is_surfaced(monkeypatch, prefix):
     chunks = _stream(monkeypatch, [
         {"type": "message_start", "message": {"usage": {"input_tokens": 5}}},
         {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
         {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "Let me"}},
         {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}},
-    ])
+    ], prefix)
 
     errors = [c for c in chunks if c.get("error")]
     assert len(errors) == 1

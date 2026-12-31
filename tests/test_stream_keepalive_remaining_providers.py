@@ -32,6 +32,16 @@ DATA = b'data: {"choices":[{"delta":{"content":"hi"},"finish_reason":null}]}'
 DONE = b"data: [DONE]"
 
 
+@pytest.fixture(params=[b"data: ", b"data:"], ids=["spaced", "compact"])
+def data_lines(request):
+    # The trailing chunk must not get through, even when [DONE] has no space.
+    return [
+        DATA.replace(b"data: ", request.param),
+        DONE.replace(b"data: ", request.param),
+        DATA.replace(b"hi", b"late"),
+    ]
+
+
 class FakeResponse:
     status_code = 200
     text = ""
@@ -131,8 +141,8 @@ def test_keepalive_forwards_an_empty_chunk_so_cancel_can_run(
 
 
 @pytest.mark.parametrize("mod,class_name,attrs,invoke", _provider_param())
-def test_ordinary_data_still_parses(mod, class_name, attrs, invoke, monkeypatch):
-    chunks = _run(mod, class_name, attrs, invoke, [DATA, DONE],
+def test_ordinary_data_still_parses(mod, class_name, attrs, invoke, monkeypatch, data_lines):
+    chunks = _run(mod, class_name, attrs, invoke, data_lines,
                   monkeypatch, tick_seconds=1)
 
     texts = [
@@ -163,8 +173,8 @@ def test_the_thinking_model_path_reports_the_timeout(monkeypatch):
     assert result["completion_tokens"] == 0
 
 
-def test_the_thinking_model_path_still_parses_ordinary_data(monkeypatch):
-    result = _run_reply_text_stream([DATA, DONE], monkeypatch)
+def test_the_thinking_model_path_still_parses_ordinary_data(monkeypatch, data_lines):
+    result = _run_reply_text_stream(data_lines, monkeypatch)
 
     assert result["content"] == "hi", f"result was {result}"
     assert result["completion_tokens"] == 0

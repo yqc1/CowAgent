@@ -235,11 +235,13 @@ class ModelScopeBot(Bot):
                             }
                         continue
                     last_data_at = time.monotonic()
-                    if not decoded_line.startswith("data: "):
+                    if not decoded_line.startswith("data:"):
                         continue
                     
-                    data_str = decoded_line[6:]
-                    if data_str.strip() == "[DONE]":
+                    data_str = decoded_line[5:].strip()
+                    if not data_str:
+                        continue
+                    if data_str == "[DONE]":
                         break
                     
                     try:
@@ -634,13 +636,16 @@ class ModelScopeBot(Bot):
                     continue
                 last_data_at = time.monotonic()
 
-                if not line.startswith("data: "):
+                if not line.startswith("data:"):
                     continue
-                if line[6:].strip() == "[DONE]":
+                data_str = line[5:].strip()
+                if not data_str:
+                    continue
+                if data_str == "[DONE]":
                     break
                 
                 try:
-                    chunk = json.loads(line[6:])
+                    chunk = json.loads(data_str)
                     
                     if chunk.get("error"):
                         yield {"error": True, "message": str(chunk["error"]), "status_code": 500}

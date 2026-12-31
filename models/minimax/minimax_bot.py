@@ -630,11 +630,13 @@ class MinimaxBot(Bot):
                     continue
                 last_data_at = time.monotonic()
 
-                if not line.startswith('data: '):
+                if not line.startswith('data:'):
                     continue
 
-                data_str = line[6:]  # Remove 'data: ' prefix
-                if data_str.strip() == '[DONE]':
+                data_str = line[5:].strip()
+                if not data_str:
+                    continue
+                if data_str == '[DONE]':
                     break
 
                 try:

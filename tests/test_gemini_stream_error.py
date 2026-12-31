@@ -44,8 +44,9 @@ def _data(parts):
 
 @pytest.mark.parametrize("error_lines", [
     [b"data: " + json.dumps(ERROR).encode()],
+    [b"data:" + json.dumps(ERROR).encode()],
     json.dumps(ERROR, indent=2).encode().split(b"\n"),
-], ids=["data-chunk", "plain-lines"])
+], ids=["data-chunk", "compact-data-chunk", "plain-lines"])
 def test_mid_stream_error_is_surfaced(error_lines):
     chunks = _stream([
         _data([{"text": "Step 1: back up the"}, {"functionCall": {"name": "read", "args": {}}}]),

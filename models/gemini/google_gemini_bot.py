@@ -909,8 +909,8 @@ class GoogleGeminiBot(Bot):
                 last_data_at = time.monotonic()
 
                 # Skip SSE prefixes
-                if line.startswith('data: '):
-                    line = line[6:]
+                if line.startswith('data:'):
+                    line = line[5:].lstrip(' ')
                 
                 if not line or line == '[DONE]':
                     continue

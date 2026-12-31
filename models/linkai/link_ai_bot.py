@@ -866,8 +866,8 @@ def _handle_linkai_stream_response(self, base_url, headers, body):
                     yield {}
                     continue
                 last_data_at = time.monotonic()
-                if line.startswith('data: '):
-                    line = line[6:]  # Remove 'data: ' prefix
+                if line.startswith('data:'):
+                    line = line[5:].lstrip(' ')
                     if line == '[DONE]':
                         break
                     try:
